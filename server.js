@@ -178,20 +178,32 @@ app.get('/run-script', async (req, res) => {
 
 
 // --- 6. Serveur ---
-// Render → HTTP obligatoire
+// Récupère l'origine publique depuis REDIRECT_URI (ex: https://api.baptiste-boin.fr)
+const PUBLIC_ORIGIN = (() => {
+  try {
+    return new URL(REDIRECT_URI).origin;
+  } catch (err) {
+    return null;
+  }
+})();
+
 if (process.env.NODE_ENV === "production") {
   app.listen(port, () => {
-    console.log(`🚀 PROD : API Spotify sur http://localhost:${port}`);
+    console.log(`PROD : Serveur lancé sur le port ${port} (interne)`);
+    if (PUBLIC_ORIGIN) {
+      console.log(`URL publique (REDIRECT / origine) : ${PUBLIC_ORIGIN}`);
+      console.log(`Assure-toi que Spotify a bien : ${PUBLIC_ORIGIN}/callback`);
+    } else {
+      console.log("REDIRECT_URI introuvable ou invalide — vérifie ta variable d'environnement.");
+    }
   });
-}
-
-// Local → HTTPS auto-signé
-else {
-  console.log("🔐 DEV : Génération certificat HTTPS local…");
+} else {
+  console.log("DEV : Génération certificat HTTPS local…");
   const pems = selfsigned.generate([{ name: "commonName", value: "localhost" }], { days: 365 });
 
   https.createServer({ key: pems.private, cert: pems.cert }, app)
     .listen(port, () => {
-      console.log(`🌐 DEV : https://localhost:${port}`);
+      console.log(`DEV : https://localhost:${port}`);
+      if (PUBLIC_ORIGIN) console.log(`(REDIRECT_URI configurée : ${REDIRECT_URI})`);
     });
 }
